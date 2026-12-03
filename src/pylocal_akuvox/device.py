@@ -50,8 +50,13 @@ class AkuvoxDevice:
         use_ssl: bool = False,
         verify_ssl: bool = True,
         request_delay: float = 0.25,
+        keep_alive: bool = False,
     ) -> None:
-        """Initialize the device connection parameters."""
+        """Initialize the device connection parameters.
+
+        ``keep_alive`` reuses a connection across the requests made while the
+        device is open (see :class:`AkuvoxHttpClient`); off by default.
+        """
         self._http = AkuvoxHttpClient(
             host=host,
             auth=auth,
@@ -59,6 +64,7 @@ class AkuvoxDevice:
             use_ssl=use_ssl,
             verify_ssl=verify_ssl,
             request_delay=request_delay,
+            keep_alive=keep_alive,
         )
         self._capabilities: DeviceCapabilities | None = None
         self._info: models.DeviceInfo | None = None

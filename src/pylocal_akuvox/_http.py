@@ -47,6 +47,7 @@ class AkuvoxHttpClient:
         use_ssl: bool = False,
         verify_ssl: bool = True,
         request_delay: float = 0.25,
+        keep_alive: bool = False,
     ) -> None:
         """Initialize the HTTP client.
 
@@ -57,6 +58,14 @@ class AkuvoxHttpClient:
             use_ssl: Whether to use HTTPS for requests.
             verify_ssl: Whether to verify TLS certificates.
             request_delay: Delay in seconds after each successful request.
+            keep_alive: Reuse a connection across requests made through the
+                same open session instead of closing it after each one. Off
+                by default. A device that answers over TLS spends most of a
+                request on the handshake (0.11-0.33 s on an S535 against
+                0.01-0.03 s on a reused connection), so a caller that keeps
+                the session open benefits; the device still closes an idle
+                connection on its own schedule, and a fresh one is opened
+                then.
 
         Raises:
             ValueError: If request_delay is negative.
@@ -73,6 +82,7 @@ class AkuvoxHttpClient:
         self._verify_ssl = verify_ssl
         self._use_ssl = use_ssl
         self._request_delay = request_delay
+        self._keep_alive = keep_alive
         self._session: aiohttp.ClientSession | None = None
         self._lock = asyncio.Lock()
 
@@ -83,7 +93,7 @@ class AkuvoxHttpClient:
             raise AkuvoxConnectionError(msg)
         aiohttp_auth, middlewares = self._resolve_auth()
         ssl_context = self._build_ssl_context()
-        connector_kwargs: dict[str, object] = {"force_close": True}
+        connector_kwargs: dict[str, object] = {"force_close": not self._keep_alive}
         if ssl_context is not None:
             connector_kwargs["ssl"] = ssl_context
         connector = aiohttp.TCPConnector(**connector_kwargs)

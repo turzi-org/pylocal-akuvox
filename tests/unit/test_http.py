@@ -591,6 +591,32 @@ async def test_ssl_no_verify_connector_receives_context() -> None:
         assert c._session is not None
 
 
+async def test_connections_are_closed_after_each_request_by_default() -> None:
+    """Without keep_alive the connector closes every connection (the old behaviour)."""
+    c = AkuvoxHttpClient(host="192.168.1.100", use_ssl=True, verify_ssl=False)
+    async with c:
+        assert c._session is not None
+        assert c._session.connector.force_close is True
+
+
+async def test_keep_alive_reuses_connections() -> None:
+    """keep_alive=True leaves the connector free to reuse a connection."""
+    c = AkuvoxHttpClient(
+        host="192.168.1.100", use_ssl=True, verify_ssl=False, keep_alive=True
+    )
+    async with c:
+        assert c._session is not None
+        assert c._session.connector.force_close is False
+
+
+async def test_device_passes_keep_alive_to_its_client() -> None:
+    """AkuvoxDevice(keep_alive=True) reaches the HTTP client."""
+    from pylocal_akuvox import AkuvoxDevice
+
+    assert AkuvoxDevice("192.168.1.100", keep_alive=True)._http._keep_alive is True
+    assert AkuvoxDevice("192.168.1.100")._http._keep_alive is False
+
+
 async def test_negative_request_delay_raises_value_error() -> None:
     """Verify negative request_delay is rejected."""
     with pytest.raises(ValueError, match="request_delay must be non-negative"):
